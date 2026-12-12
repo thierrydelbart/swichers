@@ -22,6 +22,7 @@ const mockQb = {
 const mockPsrRepo = { createQueryBuilder: jest.fn(() => mockQb) };
 const mockTsrQb = {
   innerJoinAndSelect: jest.fn().mockReturnThis(),
+  innerJoin: jest.fn().mockReturnThis(),
   where: jest.fn().mockReturnThis(),
   andWhere: jest.fn().mockReturnThis(),
   orderBy: jest.fn().mockReturnThis(),
@@ -92,7 +93,7 @@ describe('TeamService', () => {
       },
     ]);
 
-    const result: any = await service.findOne(1);
+    const result: any = await service.findOne(1, '2025/26');
     expect(result.name).toBe('CLAPIERS 1');
     expect(result.games_played).toBe(2);
     expect(result.season).toBe('2025/26');
@@ -144,7 +145,7 @@ describe('TeamService', () => {
         fouls: 14,
       },
     ]);
-    const result: any = await service.findOne(1);
+    const result: any = await service.findOne(1, '2025/26');
     expect(result.games).toHaveLength(1);
     const g = result.games[0];
     expect(g.opponent).toBe('MONTPELLIER EST BASKET');
@@ -154,7 +155,7 @@ describe('TeamService', () => {
     expect(g.date).toBe('15/11/2025');
   });
 
-  it('season is null when team has no player stat rows', async () => {
+  it('findOne filters player and game queries by season', async () => {
     mockRepo.findOne.mockResolvedValue({
       id: 1,
       name: 'CLAPIERS',
@@ -163,12 +164,14 @@ describe('TeamService', () => {
       gender: Gender.MALE,
       club,
     });
-    mockQb.getMany.mockResolvedValue([]);
-    const result: any = await service.findOne(1);
-    expect(result.season).toBeNull();
+    const result: any = await service.findOne(1, '2024/25');
+    const seasonFilter = ['champ.season = :season', { season: '2024/25' }];
+    expect(mockQb.andWhere).toHaveBeenCalledWith(...seasonFilter);
+    expect(mockTsrQb.andWhere).toHaveBeenCalledWith(...seasonFilter);
+    expect(result.season).toBe('2024/25');
   });
 
-  it('season picks the most recent championship season', async () => {
+  it('findOne returns empty data without querying when season is null', async () => {
     mockRepo.findOne.mockResolvedValue({
       id: 1,
       name: 'CLAPIERS',
@@ -177,32 +180,20 @@ describe('TeamService', () => {
       gender: Gender.MALE,
       club,
     });
-    const makeRow = (season: string) => ({
-      player: { id: 10, last_name: 'A', first_name: 'B', club },
-      game: {
-        id: 1,
-        group: {
-          championship: { name: 'Pré Régionale', season, league: null },
-        },
-      },
-      starter: false,
-      time_played: 600,
-      points: 0,
-      shots_made: 0,
-      three_pts_made: 0,
-      two_pts_in_made: 0,
-      two_pts_out_made: 0,
-      ft_made: 0,
-      fouls: 0,
-    });
-    mockQb.getMany.mockResolvedValue([makeRow('2024/25'), makeRow('2025/26')]);
-    const result: any = await service.findOne(1);
-    expect(result.season).toBe('2025/26');
+    const result: any = await service.findOne(1, null);
+    expect(mockPsrRepo.createQueryBuilder).not.toHaveBeenCalled();
+    expect(mockTsrRepo.createQueryBuilder).not.toHaveBeenCalled();
+    expect(result.season).toBeNull();
+    expect(result.games_played).toBe(0);
+    expect(result.players).toEqual([]);
+    expect(result.games).toEqual([]);
   });
 
   it('findOne throws NotFoundException for unknown id', async () => {
     mockRepo.findOne.mockResolvedValue(null);
-    await expect(service.findOne(999)).rejects.toThrow(NotFoundException);
+    await expect(service.findOne(999, '2025/26')).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('returns existing team', async () => {

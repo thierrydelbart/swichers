@@ -46,35 +46,31 @@ export class TeamService {
     private readonly tsrRepo: Repository<TeamStatRow>,
   ) {}
 
-  async findOne(id: number): Promise<object> {
+  async findOne(id: number, season: string | null): Promise<object> {
     const team = await this.repo.findOne({
       where: { id },
       relations: ['club'],
     });
     if (!team) throw new NotFoundException(`Team #${id} not found`);
 
-    const rows = await this.psrRepo
-      .createQueryBuilder('psr')
-      .innerJoinAndSelect('psr.player', 'player')
-      .innerJoinAndSelect('player.club', 'club')
-      .innerJoinAndSelect('psr.game', 'game')
-      .innerJoinAndSelect('game.group', 'grp')
-      .innerJoinAndSelect('grp.championship', 'champ')
-      .leftJoinAndSelect('champ.league', 'league')
-      .innerJoin('game.team_a', 'ta')
-      .innerJoin('game.team_b', 'tb')
-      .where('club.id = :clubId', { clubId: team.club.id })
-      .andWhere('(ta.id = :teamId OR tb.id = :teamId)', { teamId: id })
-      .getMany();
+    const rows = !season
+      ? []
+      : await this.psrRepo
+          .createQueryBuilder('psr')
+          .innerJoinAndSelect('psr.player', 'player')
+          .innerJoinAndSelect('player.club', 'club')
+          .innerJoinAndSelect('psr.game', 'game')
+          .innerJoinAndSelect('game.group', 'grp')
+          .innerJoinAndSelect('grp.championship', 'champ')
+          .leftJoinAndSelect('champ.league', 'league')
+          .innerJoin('game.team_a', 'ta')
+          .innerJoin('game.team_b', 'tb')
+          .where('club.id = :clubId', { clubId: team.club.id })
+          .andWhere('(ta.id = :teamId OR tb.id = :teamId)', { teamId: id })
+          .andWhere('champ.season = :season', { season })
+          .getMany();
 
     const games_played = new Set(rows.map((r) => r.game.id)).size;
-    const season =
-      rows.length > 0
-        ? rows.reduce((latest, r) => {
-            const s = r.game.group.championship.season;
-            return s > latest ? s : latest;
-          }, rows[0].game.group.championship.season)
-        : null;
     const championships = [
       ...new Set(
         rows.map(
@@ -123,17 +119,22 @@ export class TeamService {
       };
     });
 
-    const tsrRows = await this.tsrRepo
-      .createQueryBuilder('tsr')
-      .innerJoinAndSelect('tsr.game', 'game')
-      .innerJoinAndSelect('game.team_a', 'ta')
-      .innerJoinAndSelect('game.team_b', 'tb')
-      .innerJoinAndSelect('tsr.team', 'stat_team')
-      .where('tsr.type = :type', { type: TeamStatType.TEAM })
-      .andWhere('(ta.id = :teamId OR tb.id = :teamId)', { teamId: id })
-      .orderBy('game.day', 'DESC')
-      .addOrderBy('game.id', 'DESC')
-      .getMany();
+    const tsrRows = !season
+      ? []
+      : await this.tsrRepo
+          .createQueryBuilder('tsr')
+          .innerJoinAndSelect('tsr.game', 'game')
+          .innerJoinAndSelect('game.team_a', 'ta')
+          .innerJoinAndSelect('game.team_b', 'tb')
+          .innerJoinAndSelect('tsr.team', 'stat_team')
+          .innerJoin('game.group', 'grp')
+          .innerJoin('grp.championship', 'champ')
+          .where('tsr.type = :type', { type: TeamStatType.TEAM })
+          .andWhere('(ta.id = :teamId OR tb.id = :teamId)', { teamId: id })
+          .andWhere('champ.season = :season', { season })
+          .orderBy('game.day', 'DESC')
+          .addOrderBy('game.id', 'DESC')
+          .getMany();
 
     const gameMap = new Map<
       number,

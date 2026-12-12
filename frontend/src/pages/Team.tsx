@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams, useNavigate } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import type { TeamPageData, TeamPlayer, TeamGame } from '@/components/team/types'
 import { PageHero } from '@/components/common/PageHero'
+import { EmptySeason } from '@/components/common/EmptySeason'
+import { SeasonLink } from '@/components/common/SeasonLink'
+import { useSeason, useSeasonNavigate } from '@/contexts/useSeason'
+import { toUrlSeason } from '@/lib/season'
 import { StatsTable } from '@/components/common/StatsTable'
 import type { Column } from '@/components/common/StatsTable'
 import { Button } from '@/components/ui/button'
@@ -188,10 +192,10 @@ function makePlayerCol(clubId: number): Column<TeamPlayer> {
     align: 'left',
     getValue: (r) => r.last_name + ' ' + r.first_name,
     render: (r) => (
-      <Link to={`/club/${clubId}/player/${r.id}`} className="font-medium hover:underline">
+      <SeasonLink to={`/club/${clubId}/player/${r.id}`} className="font-medium hover:underline">
         {r.last_name}{' '}
         <span className="text-muted-foreground font-normal">{r.first_name}</span>
-      </Link>
+      </SeasonLink>
     ),
   }
 }
@@ -286,7 +290,8 @@ const AVERAGES_STAT_COLUMNS: Column<TeamPlayer>[] = [
 
 export default function Team({ onTeamResolved }: { onTeamResolved?: (id: number | null) => void } = {}) {
   const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
+  const navigate = useSeasonNavigate()
+  const { season } = useSeason()
   const { token } = useAuth()
   const [team, setTeam] = useState<TeamPageData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -295,7 +300,8 @@ export default function Team({ onTeamResolved }: { onTeamResolved?: (id: number 
 
   const fetchTeam = () => {
     setLoading(true)
-    fetch(`${API_BASE_URL}/teams/${id}`)
+    const query = season ? `?season=${toUrlSeason(season)}` : ''
+    fetch(`${API_BASE_URL}/teams/${id}${query}`)
       .then((res) => {
         if (res.status === 404) { setNotFound(true); return null }
         if (!res.ok) throw new Error('Failed to load team')
@@ -310,7 +316,7 @@ export default function Team({ onTeamResolved }: { onTeamResolved?: (id: number 
     if (onTeamResolved && id) onTeamResolved(Number(id))
     fetchTeam()
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id])
+  }, [id, season])
 
   const handleSelectionChange = (keys: Set<string | number>) => {
     setSelectedPlayerIds((prev) => {
@@ -371,10 +377,13 @@ export default function Team({ onTeamResolved }: { onTeamResolved?: (id: number 
         subtitle={subtitle}
         initials={initials}
         breadcrumbs={breadcrumbs}
-        seasonLabel={team.season ? `Saison ${team.season}` : undefined}
       />
 
       <div className="max-w-5xl mx-auto px-8 py-8" style={{ minWidth: 660 }}>
+      {team.games_played === 0 && team.games.length === 0 ? (
+        <EmptySeason />
+      ) : (
+      <>
       <h2 className="text-xl font-bold tracking-tight mb-4">Averages</h2>
       <StatsTable
         rows={team.players}
@@ -415,6 +424,8 @@ export default function Team({ onTeamResolved }: { onTeamResolved?: (id: number 
         rowKey={(r) => r.id}
         onRowClick={(r) => navigate(`/club/${team.club_id}/games/${r.id}`)}
       />
+      </>
+      )}
       </div>
     </div>
   )

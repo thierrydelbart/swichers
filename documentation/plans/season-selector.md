@@ -100,7 +100,7 @@ Selector visible and functional (URL updates), pages not filtered yet.
 - `frontend/src/components/common/EmptySeason.tsx` ✅ (new)
 - `frontend/src/components/common/ClubMenu.tsx` ✅ (`SeasonLink`)
 
-## Step 3/5 — Team page filtered
+## ✅ Step 3/5 — Team page filtered
 
 ### Backend
 - `TeamService.findOne(id, season)`: games, player totals, averages, championships on season only; remove internal latest-season detection; return `season` = resolved season
@@ -112,10 +112,11 @@ Selector visible and functional (URL updates), pages not filtered yet.
 - Remove `seasonLabel` usage
 
 ### Files
-- `backend/src/entities/team/team.service.ts`
-- `backend/src/entities/team/team.service.spec.ts`
-- `backend/src/entities/team/team.controller.ts`
-- `frontend/src/pages/Team.tsx`
+- `backend/src/entities/team/team.service.ts` ✅ (`findOne(id, season)`: both queries filtered by `champ.season`; season null → no queries, empty data; latest-season reduce removed)
+- `backend/src/entities/team/team.service.spec.ts` ✅ (2 season tests replace the latest-season ones)
+- `backend/src/entities/team/team.controller.ts` ✅ (`?season` via `SeasonService`)
+- `backend/src/entities/team/team.module.ts` ✅ (imports `ChampionshipModule`)
+- `frontend/src/pages/Team.tsx` ✅ (season on fetch + refetch; `EmptySeason`; player links → `SeasonLink`; row click → `useSeasonNavigate`; `seasonLabel` removed)
 
 ## Step 4/5 — Player page filtered + hero pill removed
 
@@ -127,7 +128,8 @@ Selector visible and functional (URL updates), pages not filtered yet.
 
 ### Frontend
 - `Player.tsx`: send `season` on 4 fetches, refetch on change, `EmptySeason` when no rows
-- `PlayerGamesTable`, `PlayerNewsSidebar` links → `SeasonLink`
+- `PlayerGamesTable`, `PlayerNewsSidebar`, `PlayerStatStrip` (min/max `<a href>`) links → `SeasonLink` / `useSeasonNavigate`
+- `PageHero` breadcrumbs → `SeasonLink`
 - `PageHero`: remove `seasonLabel` prop + pill
 
 ### Files
@@ -138,6 +140,7 @@ Selector visible and functional (URL updates), pages not filtered yet.
 - `frontend/src/pages/Player.tsx`
 - `frontend/src/components/player/PlayerGamesTable.tsx`
 - `frontend/src/components/player/PlayerNewsSidebar.tsx`
+- `frontend/src/components/player/PlayerStatStrip.tsx`
 - `frontend/src/components/common/PageHero.tsx`
 
 ## Step 5/5 — Game page alignment + cleanup
