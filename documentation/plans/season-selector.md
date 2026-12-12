@@ -1,0 +1,159 @@
+# Season Selector
+
+## Goal
+Global season selector in the header. All public pages filtered by selected season — never mix data from different seasons.
+
+## Decisions
+- Carrier: URL query param `?season=2025-26` + `SeasonContext` (reads `useSearchParams`)
+- URL format `2025-26` ↔ DB format `2025/26` (`championship.season`, unchanged)
+- No param → latest season with data (max `championship.season`)
+- Selector: compact dropdown in header (`Layout.tsx`), right side, seasons desc, label `2025/26`
+  - single season → static label
+  - hidden on `/admin`; visible elsewhere (About included)
+- `PageHero` season pill removed (redundant)
+- Entity (Team / Player / Club) with no data in season → page kept + empty state "Aucune donnée pour la saison 2025/26"
+- Game page: selector aligned on game's own season (URL param rewritten)
+- Lists (club teams, ClubMenu, news): only entities with ≥1 game in season; W/L, averages, news computed on season games only
+- Admin: unfiltered (imports, games, players)
+- Links: `<SeasonLink>` + `useSeasonNavigate` propagate `?season=` on all internal links
+- Switching season: stay on page + refetch; exception Game page → Home
+- Team page championships list → selected season only
+
+## API
+| Method | Path | Change |
+|---|---|---|
+| GET | `/seasons` | new — `["2025/26", "2024/25"]` desc |
+| GET | `/clubs/:id` | `?season` |
+| GET | `/clubs/:id/news` | `?season` |
+| GET | `/teams` | removed (unused) |
+| GET | `/teams/:id` | `?season` |
+| GET | `/players/:id` (+ `/stats`, `/games`, `/news`) | `?season`, replaces `detectSeason` |
+| GET | `/games/:id` | unchanged — returns game's `season` |
+
+`season` param rules: optional; absent → latest; invalid format (not `YYYY-YY`) → 400; valid but unknown → empty results.
+
+---
+
+## Step 1/5 — Season foundation + header selector
+
+Selector visible and functional (URL updates), pages not filtered yet.
+
+### Backend
+- `SeasonService` in championship module:
+  - `list()` → distinct `championship.season` desc
+  - `latest()` → first of `list()` or `null`
+  - `resolve(param?: string)` → validates `YYYY-YY`, converts to `YYYY/YY`, defaults to `latest()`; `BadRequestException` on bad format
+- `SeasonController` → `GET /seasons`
+- Export `SeasonService` from `ChampionshipModule` (used by other modules in later steps)
+- `@Index()` on `Championship.season` + migration (prod uses migrations)
+- Specs: `list`, `latest`, `resolve` (valid, absent → latest, bad format → 400)
+
+### Frontend
+- `SeasonContext` + `useSeason()`:
+  - fetches `GET /seasons` once
+  - `season` = URL param (converted) or latest
+  - `setSeason(s)` → updates `?season=` keeping path
+  - helpers `toUrlSeason` / `fromUrlSeason`
+- `SeasonSelector` dropdown in `Layout.tsx` header (hidden on `/admin`, static label if 1 season)
+- `SeasonLink` (wraps `Link`, appends `?season=`) + `useSeasonNavigate`
+- Wire provider in `App.tsx`/`main.tsx`
+- Layout header links (`/`, `/about`) → `SeasonLink`
+
+### Files
+- `backend/src/entities/championship/season.service.ts` (new)
+- `backend/src/entities/championship/season.service.spec.ts` (new)
+- `backend/src/entities/championship/season.controller.ts` (new)
+- `backend/src/entities/championship/championship.module.ts`
+- `backend/src/entities/championship/championship.entity.ts`
+- `backend/src/migrations/<timestamp>-ChampionshipSeasonIndex.ts` (new, via `npm run migration:generate`)
+- `frontend/src/contexts/SeasonContext.tsx` (new)
+- `frontend/src/contexts/useSeason.ts` (new)
+- `frontend/src/lib/season.ts` (new)
+- `frontend/src/components/common/SeasonSelector.tsx` (new)
+- `frontend/src/components/common/SeasonLink.tsx` (new)
+- `frontend/src/components/Layout.tsx`
+- `frontend/src/App.tsx`
+
+## Step 2/5 — Club / Home filtered
+
+### Backend
+- `ClubService.findById(id, season)` → teams strip + ClubMenu W/L on season games only; teams without season games excluded
+- `ClubService.findNews(id, teamId, category, season)` → season games only
+- `ClubController` → `@Query('season')` resolved via `SeasonService`
+- Remove unused `GET /teams?club` (`TeamController.findByClub` + `TeamService.findByClub`)
+- Specs updated for season filter
+
+### Frontend
+- `Club.tsx`: send `season` on both fetches, refetch on change
+- `EmptySeason` component (shared empty state) — shown when club has no season data
+- `ClubMenu.tsx` links → `SeasonLink`
+
+### Files
+- `backend/src/entities/club/club.service.ts`
+- `backend/src/entities/club/club.service.spec.ts`
+- `backend/src/entities/club/club.controller.ts`
+- `backend/src/entities/club/club.module.ts` (import `ChampionshipModule`)
+- `backend/src/entities/team/team.service.ts` (remove `findByClub`)
+- `backend/src/entities/team/team.controller.ts` (remove `findByClub`)
+- `frontend/src/pages/Club.tsx`
+- `frontend/src/components/common/EmptySeason.tsx` (new)
+- `frontend/src/components/common/ClubMenu.tsx`
+
+## Step 3/5 — Team page filtered
+
+### Backend
+- `TeamService.findOne(id, season)`: games, player totals, averages, championships on season only; remove internal latest-season detection; return `season` = resolved season
+- `TeamController.findOne` → `?season`
+- Specs updated
+
+### Frontend
+- `Team.tsx`: send `season`, refetch on change, `EmptySeason` when no games, links → `SeasonLink`
+- Remove `seasonLabel` usage
+
+### Files
+- `backend/src/entities/team/team.service.ts`
+- `backend/src/entities/team/team.service.spec.ts`
+- `backend/src/entities/team/team.controller.ts`
+- `frontend/src/pages/Team.tsx`
+
+## Step 4/5 — Player page filtered + hero pill removed
+
+### Backend
+- `PlayerService.findProfile/findStats/findGames/findNews(id, season)`; remove `detectSeason`
+- `PlayerController` → `?season` on 4 endpoints
+- `PlayerModule` imports `ChampionshipModule`
+- Specs updated
+
+### Frontend
+- `Player.tsx`: send `season` on 4 fetches, refetch on change, `EmptySeason` when no rows
+- `PlayerGamesTable`, `PlayerNewsSidebar` links → `SeasonLink`
+- `PageHero`: remove `seasonLabel` prop + pill
+
+### Files
+- `backend/src/entities/player/player.service.ts`
+- `backend/src/entities/player/player.service.spec.ts`
+- `backend/src/entities/player/player.controller.ts`
+- `backend/src/entities/player/player.module.ts`
+- `frontend/src/pages/Player.tsx`
+- `frontend/src/components/player/PlayerGamesTable.tsx`
+- `frontend/src/components/player/PlayerNewsSidebar.tsx`
+- `frontend/src/components/common/PageHero.tsx`
+
+## Step 5/5 — Game page alignment + cleanup
+
+### Frontend
+- `Game.tsx`: after fetch, if URL season ≠ `game.season` → `setSeason(game.season)` (replace, no history entry)
+- Season switch while on Game page → navigate Home (`useSeasonNavigate`)
+- `Game.tsx`, `TeamSection.tsx`, `PlayerTable.tsx` links → `SeasonLink`
+- `About.tsx`: short section on season selector
+
+### Docs
+- `documentation/database.uml`: `Championship.season` non-nullable + indexed
+
+### Files
+- `frontend/src/pages/Game.tsx`
+- `frontend/src/components/game/TeamSection.tsx`
+- `frontend/src/components/game/PlayerTable.tsx`
+- `frontend/src/contexts/SeasonContext.tsx`
+- `frontend/src/pages/About.tsx`
+- `documentation/database.uml`
