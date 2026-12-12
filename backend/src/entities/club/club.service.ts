@@ -22,9 +22,15 @@ export class ClubService {
     return this.repo.save(this.repo.create({ name }));
   }
 
-  async findNews(clubId: number, teamId?: number, category?: string) {
+  async findNews(
+    clubId: number,
+    season: string | null,
+    teamId?: number,
+    category?: string,
+  ) {
     const club = await this.repo.findOne({ where: { id: clubId } });
     if (!club) throw new NotFoundException(`Club #${clubId} not found`);
+    if (!season) return [];
 
     const qb = this.gameRepo
       .createQueryBuilder('game')
@@ -34,7 +40,8 @@ export class ClubService {
       .innerJoinAndSelect('tb.club', 'cb')
       .innerJoinAndSelect('game.group', 'grp')
       .innerJoinAndSelect('grp.championship', 'champ')
-      .where('game.blog_title IS NOT NULL');
+      .where('game.blog_title IS NOT NULL')
+      .andWhere('champ.season = :season', { season });
 
     if (teamId !== undefined) {
       qb.andWhere('(ta.id = :teamId OR tb.id = :teamId)', { teamId });
@@ -79,38 +86,45 @@ export class ClubService {
     });
   }
 
-  async findById(id: number) {
+  async findById(id: number, season: string | null) {
     const club = await this.repo.findOne({ where: { id } });
     if (!club) throw new NotFoundException(`Club #${id} not found`);
 
-    const teams = await this.teamRepo.find({
+    const clubTeams = await this.teamRepo.find({
       where: { club: { id } },
       order: { category: 'DESC', name: 'ASC', suffix: 'ASC' },
     });
 
-    if (teams.length === 0) {
+    if (clubTeams.length === 0 || !season) {
       return { id: club.id, name: club.name, teams: [] };
     }
-
-    const teamIds = teams.map((t) => t.id);
 
     const games = await this.gameRepo
       .createQueryBuilder('game')
       .innerJoinAndSelect('game.team_a', 'ta')
       .innerJoinAndSelect('game.team_b', 'tb')
-      .where('(ta.id IN (:...ids) OR tb.id IN (:...ids))', { ids: teamIds })
-      .andWhere('game.score_a IS NOT NULL')
-      .andWhere('game.score_b IS NOT NULL')
+      .innerJoin('game.group', 'grp')
+      .innerJoin('grp.championship', 'champ')
+      .where('(ta.id IN (:...ids) OR tb.id IN (:...ids))', {
+        ids: clubTeams.map((t) => t.id),
+      })
+      .andWhere('champ.season = :season', { season })
       .getMany();
+
+    // Only teams that played in the season
+    const playedIds = new Set(games.flatMap((g) => [g.team_a.id, g.team_b.id]));
+    const teams = clubTeams.filter((t) => playedIds.has(t.id));
+    const teamIds = teams.map((t) => t.id);
 
     const wl = new Map<number, { wins: number; losses: number }>(
       teamIds.map((tid) => [tid, { wins: 0, losses: 0 }]),
     );
 
     for (const game of games) {
+      if (game.score_a === null || game.score_b === null) continue;
       const aId = game.team_a.id;
       const bId = game.team_b.id;
-      const aWon = game.score_a! > game.score_b!;
+      const aWon = game.score_a > game.score_b;
       if (wl.has(aId)) {
         if (aWon) wl.get(aId)!.wins++;
         else wl.get(aId)!.losses++;

@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, Route, Routes, useParams } from 'react-router-dom'
+import { Route, Routes, useParams } from 'react-router-dom'
 import { API_BASE_URL } from '@/lib/config'
+import { toUrlSeason } from '@/lib/season'
+import { useSeason } from '@/contexts/useSeason'
 import { ClubMenu } from '@/components/common/ClubMenu'
+import { EmptySeason } from '@/components/common/EmptySeason'
+import { SeasonLink } from '@/components/common/SeasonLink'
 import Player from './Player'
 import Team from './Team'
 import Game from './Game'
@@ -78,19 +82,20 @@ const ScoreTag = ({ game, result }: { game: NewsItem; result: 'win' | 'loss' | n
 }
 
 function ClubPage({ club }: { club?: ClubData | null } = {}) {
+  const { season } = useSeason()
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   const [news, setNews] = useState<NewsItem[]>([])
+  const clubId = club?.id
 
   useEffect(() => {
-    if (!club) return
-    const url = selectedCategory
-      ? `${API_BASE_URL}/clubs/${club.id}/news?category=${selectedCategory}`
-      : `${API_BASE_URL}/clubs/${club.id}/news`
-    fetch(url)
+    if (!clubId || !season) return
+    const params = new URLSearchParams({ season: toUrlSeason(season) })
+    if (selectedCategory) params.set('category', selectedCategory)
+    fetch(`${API_BASE_URL}/clubs/${clubId}/news?${params.toString()}`)
       .then((res) => res.json() as Promise<NewsItem[]>)
       .then(setNews)
       .catch(() => {})
-  }, [club, selectedCategory])
+  }, [clubId, season, selectedCategory])
 
   const clubTeamIds = useMemo(() => new Set(club?.teams.map((t) => t.id) ?? []), [club])
   const clubCategories = useMemo(() => new Set(club?.teams.map((t) => t?.category) ?? []), [club])
@@ -111,6 +116,12 @@ function ClubPage({ club }: { club?: ClubData | null } = {}) {
         </h1>
       </div>
 
+      {club && club.teams.length === 0 ? (
+        <div className="max-w-[1200px] mx-auto px-6 pb-16">
+          <EmptySeason />
+        </div>
+      ) : (
+      <>
       {/* Team filters */}
       <div className="bg-card overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden mb-3">
         <div className="flex max-w-[1200px] mx-auto px-6">
@@ -155,7 +166,7 @@ function ClubPage({ club }: { club?: ClubData | null } = {}) {
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4 mb-4">
               {/* Hero article */}
               {hero && (
-                <Link
+                <SeasonLink
                   to={`/club/${club?.id}/games/${hero.id}`}
                   className="block bg-card border border-border rounded-xl overflow-hidden transition-shadow hover:shadow-xl"
                   style={{ boxShadow: CARD_SHADOW }}
@@ -185,7 +196,7 @@ function ClubPage({ club }: { club?: ClubData | null } = {}) {
                     )}
                     <span className="text-[13px] font-semibold text-[#0075de]">Lire la suite →</span>
                   </div>
-                </Link>
+                </SeasonLink>
               )}
 
               {/* Quick news sidebar */}
@@ -198,7 +209,7 @@ function ClubPage({ club }: { club?: ClubData | null } = {}) {
                     Dernières infos
                   </div>
                   {quickNews.map((item) => (
-                    <Link
+                    <SeasonLink
                       key={item.id}
                       to={`/club/${club?.id}/games/${item.id}`}
                       className="block px-[18px] py-3.5 border-b border-border last:border-b-0 hover:bg-muted transition-colors"
@@ -212,7 +223,7 @@ function ClubPage({ club }: { club?: ClubData | null } = {}) {
                       <p className="text-[13px] font-semibold text-foreground leading-[1.35] line-clamp-2">
                         {item.blog_title}
                       </p>
-                    </Link>
+                    </SeasonLink>
                   ))}
                 </div>
               )}
@@ -231,7 +242,7 @@ function ClubPage({ club }: { club?: ClubData | null } = {}) {
                   {gridNews.map((item) => {
                     const result = getResult(item, clubTeamIds)
                     return (
-                      <Link
+                      <SeasonLink
                         key={item.id}
                         to={`/club/${club?.id}/games/${item.id}`}
                         className="block bg-card border border-border rounded-xl p-5 transition-[box-shadow,transform] hover:shadow-lg hover:-translate-y-px"
@@ -253,7 +264,7 @@ function ClubPage({ club }: { club?: ClubData | null } = {}) {
                           </p>
                         )}
                         <span className="text-[13px] font-semibold text-[#0075de]">Lire la suite →</span>
-                      </Link>
+                      </SeasonLink>
                     )
                   })}
                 </div>
@@ -262,6 +273,8 @@ function ClubPage({ club }: { club?: ClubData | null } = {}) {
           </>
         )}
       </div>
+      </>
+      )}
     </div>
   )
 }
@@ -269,18 +282,19 @@ function ClubPage({ club }: { club?: ClubData | null } = {}) {
 
 export default function Club({ clubId }: { clubId?: number } = {}) {
   const params = useParams()
+  const { season } = useSeason()
   const resolvedClubId = clubId ?? params.id
   const [club, setClub] = useState<ClubData | null>(null)
 
   const teamIdFromUrl = Number(params['*']?.split('teams/')[1]) || null;
 
   useEffect(() => {
-    if (!resolvedClubId) return
-    fetch(`${API_BASE_URL}/clubs/${resolvedClubId}`)
+    if (!resolvedClubId || !season) return
+    fetch(`${API_BASE_URL}/clubs/${resolvedClubId}?season=${toUrlSeason(season)}`)
       .then((res) => res.json() as Promise<ClubData>)
       .then(setClub)
       .catch(() => {})
-  }, [resolvedClubId])
+  }, [resolvedClubId, season])
 
   return (
     <div>
@@ -288,7 +302,7 @@ export default function Club({ clubId }: { clubId?: number } = {}) {
       <ClubMenu club={club} selectedTeamId={teamIdFromUrl} />
 
       <Routes>
-        <Route path="/" element={<ClubPage club={club} />} />
+        <Route path="/" element={<ClubPage key={season} club={club} />} />
         <Route path="teams/:id" element={<Team />} />
         <Route path="player/:player_id" element={<Player />} />
         <Route path="games/:id" element={<Game />} />

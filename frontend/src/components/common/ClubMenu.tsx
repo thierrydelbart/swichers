@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+import { SeasonLink } from "@/components/common/SeasonLink"
 
 interface TeamSummary {
   id: number
@@ -25,7 +25,7 @@ export function ClubMenu({ club, selectedTeamId }: { club: ClubData | null; sele
   return (
     <div className="border-b border-border bg-card overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <div className="flex max-w-[1200px] mx-auto px-6">
-        <Link
+        <SeasonLink
           to={`/club/${club?.id}`}
           className={[
             'px-[18px] py-3 text-[13px] font-medium border-b-2 whitespace-nowrap transition-colors',
@@ -36,9 +36,9 @@ export function ClubMenu({ club, selectedTeamId }: { club: ClubData | null; sele
           
         >
           Clap Clap Info
-        </Link  >
+        </SeasonLink>
         {club && club?.teams.map((t) => (
-          <Link
+          <SeasonLink
             key={t.id}
             to={`/club/${club?.id}/teams/${t.id}`}
             className={[
@@ -54,7 +54,7 @@ export function ClubMenu({ club, selectedTeamId }: { club: ClubData | null; sele
               {'-'}
               <span className="text-red-500">{t.losses}</span>
             </span>
-          </Link>
+          </SeasonLink>
         ))}
       </div>
     </div>

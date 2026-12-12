@@ -75,7 +75,7 @@ Selector visible and functional (URL updates), pages not filtered yet.
 - `frontend/src/components/Layout.tsx` ✅
 - `frontend/src/App.tsx` ✅
 
-## Step 2/5 — Club / Home filtered
+## ✅ Step 2/5 — Club / Home filtered
 
 ### Backend
 - `ClubService.findById(id, season)` → teams strip + ClubMenu W/L on season games only; teams without season games excluded
@@ -90,15 +90,15 @@ Selector visible and functional (URL updates), pages not filtered yet.
 - `ClubMenu.tsx` links → `SeasonLink`
 
 ### Files
-- `backend/src/entities/club/club.service.ts`
-- `backend/src/entities/club/club.service.spec.ts`
-- `backend/src/entities/club/club.controller.ts`
-- `backend/src/entities/club/club.module.ts` (import `ChampionshipModule`)
-- `backend/src/entities/team/team.service.ts` (remove `findByClub`)
-- `backend/src/entities/team/team.controller.ts` (remove `findByClub`)
-- `frontend/src/pages/Club.tsx`
-- `frontend/src/components/common/EmptySeason.tsx` (new)
-- `frontend/src/components/common/ClubMenu.tsx`
+- `backend/src/entities/club/club.service.ts` ✅ (`findById`/`findNews` take `season`; null → empty; unscored season games count as "played" but skipped for W/L)
+- `backend/src/entities/club/club.service.spec.ts` ✅ (+5 tests)
+- `backend/src/entities/club/club.controller.ts` ✅ (`?season` via `SeasonService.resolve`)
+- `backend/src/entities/club/club.module.ts` ✅ (imports `ChampionshipModule`)
+- `backend/src/entities/team/team.service.ts` ✅ (removed `findByClub`)
+- `backend/src/entities/team/team.controller.ts` ✅ (removed `findByClub`)
+- `frontend/src/pages/Club.tsx` ✅ (season on both fetches; `ClubPage key={season}` resets category filter; `EmptySeason` when no teams)
+- `frontend/src/components/common/EmptySeason.tsx` ✅ (new)
+- `frontend/src/components/common/ClubMenu.tsx` ✅ (`SeasonLink`)
 
 ## Step 3/5 — Team page filtered
 
