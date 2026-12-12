@@ -6,9 +6,11 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '@services/auth/jwt-auth.guard';
+import { SeasonService } from '@entities/championship/season.service';
 import { PlayerService } from './player.service';
 
 class RenamePlayerDto {
@@ -25,26 +27,53 @@ class MergePlayersDto {
 
 @Controller('players')
 export class PlayerController {
-  constructor(private readonly playerService: PlayerService) {}
+  constructor(
+    private readonly playerService: PlayerService,
+    private readonly seasonService: SeasonService,
+  ) {}
 
   @Get(':id')
-  profile(@Param('id', ParseIntPipe) id: number) {
-    return this.playerService.findProfile(id);
+  async profile(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('season') season?: string,
+  ) {
+    return this.playerService.findProfile(
+      id,
+      await this.seasonService.resolve(season),
+    );
   }
 
   @Get(':id/stats')
-  stats(@Param('id', ParseIntPipe) id: number) {
-    return this.playerService.findStats(id);
+  async stats(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('season') season?: string,
+  ) {
+    return this.playerService.findStats(
+      id,
+      await this.seasonService.resolve(season),
+    );
   }
 
   @Get(':id/games')
-  games(@Param('id', ParseIntPipe) id: number) {
-    return this.playerService.findGames(id);
+  async games(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('season') season?: string,
+  ) {
+    return this.playerService.findGames(
+      id,
+      await this.seasonService.resolve(season),
+    );
   }
 
   @Get(':id/news')
-  news(@Param('id', ParseIntPipe) id: number) {
-    return this.playerService.findNews(id);
+  async news(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('season') season?: string,
+  ) {
+    return this.playerService.findNews(
+      id,
+      await this.seasonService.resolve(season),
+    );
   }
 
   @Patch(':id')

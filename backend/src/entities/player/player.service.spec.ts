@@ -263,20 +263,20 @@ describe('PlayerService', () => {
 
     it('throws NotFoundException when player not found', async () => {
       mockRepo.findOne.mockResolvedValue(null);
-      await expect(service.findProfile(99)).rejects.toThrow(
+      await expect(service.findProfile(99, '2025/26')).rejects.toThrow(
         'Player #99 not found',
       );
     });
 
-    it('returns empty teams and null season when player has no stat rows', async () => {
+    it('returns empty teams when player has no stat rows in season', async () => {
       mockRepo.findOne.mockResolvedValue(player);
       mockPsrRepo.find.mockResolvedValue([]);
-      const result: any = await service.findProfile(5);
+      const result: any = await service.findProfile(5, '2025/26');
       expect(result.id).toBe(5);
       expect(result.initials).toBe('RF');
       expect(result.club).toEqual({ id: 1, name: 'CLAPIERS' });
       expect(result.teams).toEqual([]);
-      expect(result.season).toBeNull();
+      expect(result.season).toBe('2025/26');
     });
 
     it('returns correct initials, club, and season', async () => {
@@ -288,27 +288,24 @@ describe('PlayerService', () => {
           { id: 20, gender: 'Male', suffix: null, clubId: 2 },
         ),
       ]);
-      const result: any = await service.findProfile(5);
+      const result: any = await service.findProfile(5, '2025/26');
       expect(result.initials).toBe('RF');
       expect(result.season).toBe('2025/26');
     });
 
-    it('picks the most recent season when rows span multiple seasons', async () => {
+    it('queries rows of the requested season and returns it', async () => {
       mockRepo.findOne.mockResolvedValue(player);
-      mockPsrRepo.find.mockResolvedValue([
-        makeRow(
-          '2024/25',
-          { id: 10, gender: 'Male', suffix: '1', clubId: 1 },
-          { id: 20, gender: 'Male', suffix: null, clubId: 2 },
-        ),
-        makeRow(
-          '2025/26',
-          { id: 10, gender: 'Male', suffix: '1', clubId: 1 },
-          { id: 20, gender: 'Male', suffix: null, clubId: 2 },
-        ),
-      ]);
-      const result: any = await service.findProfile(5);
-      expect(result.season).toBe('2025/26');
+      mockPsrRepo.find.mockResolvedValue([]);
+      const result: any = await service.findProfile(5, '2024/25');
+      expect(mockPsrRepo.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            player: { id: 5 },
+            game: { group: { championship: { season: '2024/25' } } },
+          },
+        }),
+      );
+      expect(result.season).toBe('2024/25');
     });
 
     it("includes only teams from the player's club", async () => {
@@ -320,7 +317,7 @@ describe('PlayerService', () => {
           { id: 20, gender: 'Male', suffix: null, clubId: 2 },
         ),
       ]);
-      const result: any = await service.findProfile(5);
+      const result: any = await service.findProfile(5, '2025/26');
       expect(result.teams).toHaveLength(1);
       expect(result.teams[0].id).toBe(10);
     });
@@ -339,7 +336,7 @@ describe('PlayerService', () => {
           { id: 30, gender: 'Male', suffix: null, clubId: 2 },
         ),
       ]);
-      const result: any = await service.findProfile(5);
+      const result: any = await service.findProfile(5, '2025/26');
       expect(result.teams).toHaveLength(1);
       expect(result.teams[0].id).toBe(10);
     });
@@ -353,7 +350,7 @@ describe('PlayerService', () => {
           { id: 20, gender: 'Male', suffix: null, clubId: 2 },
         ),
       ]);
-      const result: any = await service.findProfile(5);
+      const result: any = await service.findProfile(5, '2025/26');
       expect(result.teams[0].label).toBe('Senior Masculin 1');
     });
 
@@ -366,7 +363,7 @@ describe('PlayerService', () => {
           { id: 30, gender: 'Male', suffix: null, clubId: 2 },
         ),
       ]);
-      const result: any = await service.findProfile(5);
+      const result: any = await service.findProfile(5, '2025/26');
       expect(result.teams[0].label).toBe('Senior Féminin');
     });
 
@@ -380,27 +377,17 @@ describe('PlayerService', () => {
           { id: 20, gender: 'Female', suffix: null, clubId: 1 },
         ),
       ]);
-      const result: any = await service.findProfile(5);
+      const result: any = await service.findProfile(5, '2025/26');
       expect(result.teams).toHaveLength(2);
       expect(result.teams.map((t: any) => t.id).sort()).toEqual([10, 20]);
     });
 
-    it('ignores rows from older season when filtering teams', async () => {
+    it('returns empty teams without querying when season is null', async () => {
       mockRepo.findOne.mockResolvedValue(player);
-      mockPsrRepo.find.mockResolvedValue([
-        makeRow(
-          '2024/25',
-          { id: 99, gender: 'Male', suffix: '2', clubId: 1 },
-          { id: 20, gender: 'Male', suffix: null, clubId: 2 },
-        ),
-        makeRow(
-          '2025/26',
-          { id: 10, gender: 'Male', suffix: '1', clubId: 1 },
-          { id: 20, gender: 'Male', suffix: null, clubId: 2 },
-        ),
-      ]);
-      const result: any = await service.findProfile(5);
-      expect(result.teams.map((t: any) => t.id)).toEqual([10]);
+      const result: any = await service.findProfile(5, null);
+      expect(mockPsrRepo.find).not.toHaveBeenCalled();
+      expect(result.teams).toEqual([]);
+      expect(result.season).toBeNull();
     });
   });
 
@@ -444,7 +431,7 @@ describe('PlayerService', () => {
 
     it('throws NotFoundException when player not found', async () => {
       mockRepo.findOne.mockResolvedValue(null);
-      await expect(service.findStats(99)).rejects.toThrow(
+      await expect(service.findStats(99, '2025/26')).rejects.toThrow(
         'Player #99 not found',
       );
     });
@@ -452,7 +439,7 @@ describe('PlayerService', () => {
     it('returns zeros and null cells when player has no stat rows', async () => {
       mockRepo.findOne.mockResolvedValue(player);
       mockPsrRepo.find.mockResolvedValue([]);
-      const result: any = await service.findStats(5);
+      const result: any = await service.findStats(5, '2025/26');
       expect(result.games_played).toBe(0);
       expect(result.team_games_total).toBe(0);
       expect(result.starters).toBe(0);
@@ -506,7 +493,7 @@ describe('PlayerService', () => {
         ),
       ]);
       mockGameQb.getMany.mockResolvedValue([{ id: 1 }, { id: 2 }, { id: 3 }]);
-      const result: any = await service.findStats(5);
+      const result: any = await service.findStats(5, '2025/26');
       expect(result.games_played).toBe(3);
       expect(result.starters).toBe(2);
     });
@@ -555,7 +542,7 @@ describe('PlayerService', () => {
         ),
       ]);
       mockGameQb.getMany.mockResolvedValue([{ id: 1 }, { id: 2 }, { id: 3 }]);
-      const result: any = await service.findStats(5);
+      const result: any = await service.findStats(5, '2025/26');
       expect(result.points.avg).toBe(15);
       expect(result.points.min).toEqual({ value: 10, game_id: 1 });
       expect(result.points.max).toEqual({ value: 20, game_id: 2 });
@@ -605,38 +592,23 @@ describe('PlayerService', () => {
         ),
       ]);
       mockGameQb.getMany.mockResolvedValue([{ id: 1 }, { id: 2 }, { id: 3 }]);
-      const result: any = await service.findStats(5);
+      const result: any = await service.findStats(5, '2025/26');
       expect(result.points.avg).toBe(11);
     });
 
-    it('uses only the most recent season rows', async () => {
+    it('queries rows of the requested season', async () => {
       mockRepo.findOne.mockResolvedValue(player);
-      mockPsrRepo.find.mockResolvedValue([
-        makeStatRow(
-          '2024/25',
-          10,
-          { id: 10, clubId: 1 },
-          { id: 20, clubId: 2 },
-          { points: 5, three_pts_made: 0, shots_made: 0, ft_made: 0, fouls: 0 },
-        ),
-        makeStatRow(
-          '2025/26',
-          1,
-          { id: 10, clubId: 1 },
-          { id: 20, clubId: 2 },
-          {
-            points: 20,
-            three_pts_made: 0,
-            shots_made: 0,
-            ft_made: 0,
-            fouls: 0,
+      mockPsrRepo.find.mockResolvedValue([]);
+      const result: any = await service.findStats(5, '2024/25');
+      expect(mockPsrRepo.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            player: { id: 5 },
+            game: { group: { championship: { season: '2024/25' } } },
           },
-        ),
-      ]);
-      mockGameQb.getMany.mockResolvedValue([{ id: 1 }]);
-      const result: any = await service.findStats(5);
-      expect(result.games_played).toBe(1);
-      expect(result.points.avg).toBe(20);
+        }),
+      );
+      expect(result.games_played).toBe(0);
     });
 
     it('team_games_total counts distinct game IDs from gameRepo', async () => {
@@ -657,7 +629,7 @@ describe('PlayerService', () => {
         ),
       ]);
       mockGameQb.getMany.mockResolvedValue([{ id: 1 }, { id: 2 }, { id: 3 }]);
-      const result: any = await service.findStats(5);
+      const result: any = await service.findStats(5, '2025/26');
       expect(result.team_games_total).toBe(3);
     });
   });
@@ -708,7 +680,7 @@ describe('PlayerService', () => {
 
     it('throws NotFoundException when player not found', async () => {
       mockRepo.findOne.mockResolvedValue(null);
-      await expect(service.findGames(99)).rejects.toThrow(
+      await expect(service.findGames(99, '2025/26')).rejects.toThrow(
         'Player #99 not found',
       );
     });
@@ -716,7 +688,7 @@ describe('PlayerService', () => {
     it('returns empty array when no stat rows', async () => {
       mockRepo.findOne.mockResolvedValue(player);
       mockPsrRepo.find.mockResolvedValue([]);
-      const result: any = await service.findGames(5);
+      const result: any = await service.findGames(5, '2025/26');
       expect(result).toEqual([]);
     });
 
@@ -744,7 +716,7 @@ describe('PlayerService', () => {
           false,
         ),
       ]);
-      const result: any = await service.findGames(5);
+      const result: any = await service.findGames(5, '2025/26');
       expect(result[0].game_id).toBe(2);
       expect(result[1].game_id).toBe(1);
     });
@@ -763,7 +735,7 @@ describe('PlayerService', () => {
           true,
         ),
       ]);
-      const result: any = await service.findGames(5);
+      const result: any = await service.findGames(5, '2025/26');
       expect(result[0].won).toBe(true);
       expect(result[0].opponent).toBe('GRABELS');
     });
@@ -782,7 +754,7 @@ describe('PlayerService', () => {
           false,
         ),
       ]);
-      const result: any = await service.findGames(5);
+      const result: any = await service.findGames(5, '2025/26');
       expect(result[0].won).toBe(false);
       expect(result[0].opponent).toBe('GRABELS');
     });
@@ -801,7 +773,7 @@ describe('PlayerService', () => {
           true,
         ),
       ]);
-      const result: any = await service.findGames(5);
+      const result: any = await service.findGames(5, '2025/26');
       expect(result[0].won).toBeNull();
     });
 
@@ -820,39 +792,24 @@ describe('PlayerService', () => {
           null,
         ),
       ]);
-      const result: any = await service.findGames(5);
+      const result: any = await service.findGames(5, '2025/26');
       expect(result[0].championship_badge).toBe(
         'Promotion Régionale Masculine',
       );
     });
 
-    it('uses only most recent season rows', async () => {
+    it('queries rows of the requested season', async () => {
       mockRepo.findOne.mockResolvedValue(player);
-      mockPsrRepo.find.mockResolvedValue([
-        makeGameRow(
-          '2024/25',
-          10,
-          '2024-11-01',
-          { id: 10, name: 'CLAPIERS', clubId: 1 },
-          { id: 20, name: 'GRABELS', clubId: 2 },
-          80,
-          70,
-          true,
-        ),
-        makeGameRow(
-          '2025/26',
-          1,
-          '2025-11-01',
-          { id: 10, name: 'CLAPIERS', clubId: 1 },
-          { id: 20, name: 'GRABELS', clubId: 2 },
-          70,
-          75,
-          false,
-        ),
-      ]);
-      const result: any = await service.findGames(5);
-      expect(result).toHaveLength(1);
-      expect(result[0].game_id).toBe(1);
+      mockPsrRepo.find.mockResolvedValue([]);
+      await service.findGames(5, '2024/25');
+      expect(mockPsrRepo.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            player: { id: 5 },
+            game: { group: { championship: { season: '2024/25' } } },
+          },
+        }),
+      );
     });
   });
 
@@ -895,7 +852,7 @@ describe('PlayerService', () => {
 
     it('throws NotFoundException when player not found', async () => {
       mockRepo.findOne.mockResolvedValue(null);
-      await expect(service.findNews(99)).rejects.toThrow(
+      await expect(service.findNews(99, '2025/26')).rejects.toThrow(
         'Player #99 not found',
       );
     });
@@ -903,7 +860,7 @@ describe('PlayerService', () => {
     it('returns empty array when no stat rows', async () => {
       mockRepo.findOne.mockResolvedValue(player);
       mockPsrRepo.find.mockResolvedValue([]);
-      const result: any = await service.findNews(5);
+      const result: any = await service.findNews(5, '2025/26');
       expect(result).toEqual([]);
     });
 
@@ -913,7 +870,7 @@ describe('PlayerService', () => {
         makeNewsRow('2025/26', 1, '2025-11-01', 'Great game'),
         makeNewsRow('2025/26', 2, '2025-10-15', null),
       ]);
-      const result: any = await service.findNews(5);
+      const result: any = await service.findNews(5, '2025/26');
       expect(result).toHaveLength(1);
       expect(result[0].game_id).toBe(1);
       expect(result[0].title).toBe('Great game');
@@ -925,7 +882,7 @@ describe('PlayerService', () => {
         makeNewsRow('2025/26', 1, '2025-10-01', 'Older article'),
         makeNewsRow('2025/26', 2, '2025-11-15', 'Newer article'),
       ]);
-      const result: any = await service.findNews(5);
+      const result: any = await service.findNews(5, '2025/26');
       expect(result[0].game_id).toBe(2);
       expect(result[1].game_id).toBe(1);
     });
@@ -935,21 +892,30 @@ describe('PlayerService', () => {
       mockPsrRepo.find.mockResolvedValue([
         makeNewsRow('2025/26', 1, '2025-11-01', 'Article', null),
       ]);
-      const result: any = await service.findNews(5);
+      const result: any = await service.findNews(5, '2025/26');
       expect(result[0].championship_badge).toBe(
         'Promotion Régionale Masculine',
       );
     });
 
-    it('uses only most recent season rows', async () => {
+    it('queries rows of the requested season', async () => {
       mockRepo.findOne.mockResolvedValue(player);
-      mockPsrRepo.find.mockResolvedValue([
-        makeNewsRow('2024/25', 10, '2024-11-01', 'Old article'),
-        makeNewsRow('2025/26', 1, '2025-11-01', 'New article'),
-      ]);
-      const result: any = await service.findNews(5);
-      expect(result).toHaveLength(1);
-      expect(result[0].game_id).toBe(1);
+      mockPsrRepo.find.mockResolvedValue([]);
+      await service.findNews(5, '2024/25');
+      expect(mockPsrRepo.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            player: { id: 5 },
+            game: { group: { championship: { season: '2024/25' } } },
+          },
+        }),
+      );
+    });
+
+    it('returns empty array without querying when season is null', async () => {
+      mockRepo.findOne.mockResolvedValue(player);
+      expect(await service.findNews(5, null)).toEqual([]);
+      expect(mockPsrRepo.find).not.toHaveBeenCalled();
     });
   });
 

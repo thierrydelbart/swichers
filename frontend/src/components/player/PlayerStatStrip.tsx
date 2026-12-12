@@ -1,3 +1,5 @@
+import { SeasonLink } from '@/components/common/SeasonLink'
+
 export interface StatCell {
   avg: number
   min: { value: number; game_id: number }
@@ -54,19 +56,19 @@ export function PlayerStatStrip({ stats, clubId }: { stats: PlayerStatsData; clu
               </div>
               {stats.games_played > 1 && (
                 <div className="text-[11px] text-[#a39e98]">
-                  <a
-                    href={`/club/${clubId}/games/${stats[cell.key].min.game_id}`}
+                  <SeasonLink
+                    to={`/club/${clubId}/games/${stats[cell.key].min.game_id}`}
                     className="font-semibold text-[#dc2626] dark:text-[#f87171] hover:underline"
                   >
                     min {stats[cell.key].min.value}
-                  </a>
+                  </SeasonLink>
                   {' · '}
-                  <a
-                    href={`/club/${clubId}/games/${stats[cell.key].max.game_id}`}
+                  <SeasonLink
+                    to={`/club/${clubId}/games/${stats[cell.key].max.game_id}`}
                     className="font-semibold text-[#16a34a] dark:text-[#4ade80] hover:underline"
                   >
                     max {stats[cell.key].max.value}
-                  </a>
+                  </SeasonLink>
                 </div>
               )}
             </div>

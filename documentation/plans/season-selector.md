@@ -118,7 +118,7 @@ Selector visible and functional (URL updates), pages not filtered yet.
 - `backend/src/entities/team/team.module.ts` ✅ (imports `ChampionshipModule`)
 - `frontend/src/pages/Team.tsx` ✅ (season on fetch + refetch; `EmptySeason`; player links → `SeasonLink`; row click → `useSeasonNavigate`; `seasonLabel` removed)
 
-## Step 4/5 — Player page filtered + hero pill removed
+## ✅ Step 4/5 — Player page filtered + hero pill removed
 
 ### Backend
 - `PlayerService.findProfile/findStats/findGames/findNews(id, season)`; remove `detectSeason`
@@ -133,15 +133,15 @@ Selector visible and functional (URL updates), pages not filtered yet.
 - `PageHero`: remove `seasonLabel` prop + pill
 
 ### Files
-- `backend/src/entities/player/player.service.ts`
-- `backend/src/entities/player/player.service.spec.ts`
-- `backend/src/entities/player/player.controller.ts`
-- `backend/src/entities/player/player.module.ts`
-- `frontend/src/pages/Player.tsx`
-- `frontend/src/components/player/PlayerGamesTable.tsx`
-- `frontend/src/components/player/PlayerNewsSidebar.tsx`
-- `frontend/src/components/player/PlayerStatStrip.tsx`
-- `frontend/src/components/common/PageHero.tsx`
+- `backend/src/entities/player/player.service.ts` ✅ (4 methods take `season`; `detectSeason` → `findSeasonRows` filtering in DB via `game.group.championship.season`; null → no query)
+- `backend/src/entities/player/player.service.spec.ts` ✅ (latest-season tests → requested-season `where` asserts + null-season tests)
+- `backend/src/entities/player/player.controller.ts` ✅ (`?season` on 4 GETs)
+- `backend/src/entities/player/player.module.ts` ✅ (imports `ChampionshipModule`)
+- `frontend/src/pages/Player.tsx` ✅ (season on 4 fetches + refetch; `EmptySeason` when 0 games; team links → `SeasonLink`)
+- `frontend/src/components/player/PlayerGamesTable.tsx` ✅ (`useSeasonNavigate`)
+- `frontend/src/components/player/PlayerNewsSidebar.tsx` ✅ (`SeasonLink`)
+- `frontend/src/components/player/PlayerStatStrip.tsx` ✅ (min/max `<a href>` → `SeasonLink`, no full reload)
+- `frontend/src/components/common/PageHero.tsx` ✅ (`seasonLabel` + pill removed; breadcrumbs → `SeasonLink`)
 
 ## Step 5/5 — Game page alignment + cleanup
 

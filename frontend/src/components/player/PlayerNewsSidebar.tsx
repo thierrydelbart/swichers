@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { SeasonLink } from '@/components/common/SeasonLink'
 
 export interface PlayerNewsItem {
   game_id: number
@@ -17,7 +17,7 @@ export function PlayerNewsSidebar({ news, clubId }: { news: PlayerNewsItem[]; cl
       </div>
       <div className="bg-background border border-black/10 dark:border-white/7 rounded-[12px] overflow-hidden shadow-[rgba(0,0,0,0.03)_0px_2px_8px] dark:shadow-none">
         {news.map((item) => (
-          <Link
+          <SeasonLink
             key={item.game_id}
             to={`/club/${clubId}/games/${item.game_id}`}
             className="block px-[18px] py-[14px] border-b border-black/6 dark:border-white/5 last:border-b-0 hover:bg-[#f6f5f4] dark:hover:bg-[#2a2927] transition-colors no-underline text-inherit"
@@ -31,7 +31,7 @@ export function PlayerNewsSidebar({ news, clubId }: { news: PlayerNewsItem[]; cl
             <div className="text-[13px] font-semibold leading-[1.35] text-[rgba(0,0,0,0.88)] dark:text-[rgba(255,255,255,0.88)] line-clamp-2">
               {item.title}
             </div>
-          </Link>
+          </SeasonLink>
         ))}
       </div>
     </div>

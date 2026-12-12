@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { useSeasonNavigate } from '@/contexts/useSeason'
 
 export interface PlayerGameRow {
   game_id: number
@@ -15,7 +15,7 @@ export interface PlayerGameRow {
 }
 
 export function PlayerGamesTable({ games, clubId }: { games: PlayerGameRow[]; clubId: number }) {
-  const navigate = useNavigate()
+  const navigate = useSeasonNavigate()
 
   return (
     <div>

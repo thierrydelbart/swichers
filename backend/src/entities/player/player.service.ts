@@ -129,23 +129,14 @@ export class PlayerService implements OnModuleInit {
     return survivor;
   }
 
-  async findProfile(id: number) {
+  async findProfile(id: number, season: string | null) {
     const player = await this.repo.findOne({
       where: { id },
       relations: ['club'],
     });
     if (!player) throw new NotFoundException(`Player #${id} not found`);
 
-    const rows = await this.psrRepo.find({
-      where: { player: { id } },
-      relations: {
-        game: {
-          group: { championship: true },
-          team_a: { club: true },
-          team_b: { club: true },
-        },
-      },
-    });
+    const rows = await this.findSeasonRows(id, season);
 
     if (rows.length === 0) {
       return {
@@ -155,18 +146,12 @@ export class PlayerService implements OnModuleInit {
         initials: this.buildInitials(player.first_name, player.last_name),
         club: { id: player.club.id, name: player.club.name },
         teams: [],
-        season: null,
+        season,
       };
     }
 
-    const season = this.detectSeason(rows);
-
-    const seasonRows = rows.filter(
-      (r) => r.game.group.championship.season === season,
-    );
-
     const teamMap = new Map<number, { id: number; label: string }>();
-    for (const row of seasonRows) {
+    for (const row of rows) {
       for (const team of [row.game.team_a, row.game.team_b]) {
         if (team.club.id === player.club.id && !teamMap.has(team.id)) {
           teamMap.set(team.id, {
@@ -188,23 +173,14 @@ export class PlayerService implements OnModuleInit {
     };
   }
 
-  async findStats(id: number) {
+  async findStats(id: number, season: string | null) {
     const player = await this.repo.findOne({
       where: { id },
       relations: ['club'],
     });
     if (!player) throw new NotFoundException(`Player #${id} not found`);
 
-    const rows = await this.psrRepo.find({
-      where: { player: { id } },
-      relations: {
-        game: {
-          group: { championship: true },
-          team_a: { club: true },
-          team_b: { club: true },
-        },
-      },
-    });
+    const rows = await this.findSeasonRows(id, season);
 
     if (rows.length === 0) {
       return {
@@ -219,16 +195,11 @@ export class PlayerService implements OnModuleInit {
       };
     }
 
-    const season = this.detectSeason(rows);
-    const seasonRows = rows.filter(
-      (r) => r.game.group.championship.season === season,
-    );
-
-    const games_played = seasonRows.length;
-    const starters = seasonRows.filter((r) => r.starter).length;
+    const games_played = rows.length;
+    const starters = rows.filter((r) => r.starter).length;
 
     const teamIds = new Set<number>();
-    for (const row of seasonRows) {
+    for (const row of rows) {
       for (const team of [row.game.team_a, row.game.team_b]) {
         if (team.club.id === player.club.id) teamIds.add(team.id);
       }
@@ -261,7 +232,7 @@ export class PlayerService implements OnModuleInit {
         minGameId = 0,
         maxGameId = 0,
         sum = 0;
-      for (const row of seasonRows) {
+      for (const row of rows) {
         const v = row[key];
         sum += v;
         if (v < minVal) {
@@ -274,7 +245,7 @@ export class PlayerService implements OnModuleInit {
         }
       }
       return {
-        avg: Math.round((sum / seasonRows.length) * 10) / 10,
+        avg: Math.round((sum / rows.length) * 10) / 10,
         min: { value: minVal, game_id: minGameId },
         max: { value: maxVal, game_id: maxGameId },
       };
@@ -292,38 +263,24 @@ export class PlayerService implements OnModuleInit {
     };
   }
 
-  async findGames(id: number) {
+  async findGames(id: number, season: string | null) {
     const player = await this.repo.findOne({
       where: { id },
       relations: ['club'],
     });
     if (!player) throw new NotFoundException(`Player #${id} not found`);
 
-    const rows = await this.psrRepo.find({
-      where: { player: { id } },
-      relations: {
-        game: {
-          group: { championship: true },
-          team_a: { club: true },
-          team_b: { club: true },
-        },
-      },
-    });
+    const rows = await this.findSeasonRows(id, season);
 
     if (rows.length === 0) return [];
 
-    const season = this.detectSeason(rows);
-    const seasonRows = rows.filter(
-      (r) => r.game.group.championship.season === season,
-    );
-
-    seasonRows.sort((a, b) => {
+    rows.sort((a, b) => {
       const da = new Date(a.game.day).getTime();
       const db = new Date(b.game.day).getTime();
       return db - da;
     });
 
-    return seasonRows.map((row) => {
+    return rows.map((row) => {
       const game = row.game;
       const playerIsTeamA = game.team_a.club.id === player.club.id;
       const opponent = playerIsTeamA ? game.team_b : game.team_a;
@@ -358,24 +315,16 @@ export class PlayerService implements OnModuleInit {
     });
   }
 
-  async findNews(id: number) {
+  async findNews(id: number, season: string | null) {
     const player = await this.repo.findOne({ where: { id } });
     if (!player) throw new NotFoundException(`Player #${id} not found`);
 
-    const rows = await this.psrRepo.find({
-      where: { player: { id } },
-      relations: { game: { group: { championship: true } } },
-    });
+    const rows = await this.findSeasonRows(id, season);
 
     if (rows.length === 0) return [];
 
-    const season = this.detectSeason(rows);
     const newsRows = rows
-      .filter(
-        (r) =>
-          r.game.group.championship.season === season &&
-          r.game.blog_title !== null,
-      )
+      .filter((r) => r.game.blog_title !== null)
       .sort(
         (a, b) =>
           new Date(b.game.day).getTime() - new Date(a.game.day).getTime(),
@@ -397,11 +346,24 @@ export class PlayerService implements OnModuleInit {
     });
   }
 
-  private detectSeason(rows: PlayerStatRow[]): string {
-    return rows.reduce((latest, r) => {
-      const s = r.game.group.championship.season;
-      return s > latest ? s : latest;
-    }, rows[0].game.group.championship.season);
+  private async findSeasonRows(
+    playerId: number,
+    season: string | null,
+  ): Promise<PlayerStatRow[]> {
+    if (!season) return [];
+    return this.psrRepo.find({
+      where: {
+        player: { id: playerId },
+        game: { group: { championship: { season } } },
+      },
+      relations: {
+        game: {
+          group: { championship: true },
+          team_a: { club: true },
+          team_b: { club: true },
+        },
+      },
+    });
   }
 
   private buildInitials(firstName: string, lastName: string): string {

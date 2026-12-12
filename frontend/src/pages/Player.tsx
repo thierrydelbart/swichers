@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { PageHero } from '@/components/common/PageHero'
+import { EmptySeason } from '@/components/common/EmptySeason'
+import { SeasonLink } from '@/components/common/SeasonLink'
+import { useSeason } from '@/contexts/useSeason'
+import { toUrlSeason } from '@/lib/season'
 import { PlayerStatStrip } from '@/components/player/PlayerStatStrip'
 import type { PlayerStatsData, StatCell } from '@/components/player/PlayerStatStrip'
 import { PlayerGamesTable } from '@/components/player/PlayerGamesTable'
@@ -32,6 +36,7 @@ interface PlayerStatsRaw {
 
 export default function Player() {
   const { player_id: id } = useParams<{ player_id: string }>()
+  const { season } = useSeason()
   const [profile, setProfile] = useState<PlayerProfile | null>(null)
   const [stats, setStats] = useState<PlayerStatsRaw | null>(null)
   const [games, setGames] = useState<PlayerGameRow[] | null>(null)
@@ -45,21 +50,22 @@ export default function Player() {
     setStats(null)
     setGames(null)
     setNews(null)
+    const query = season ? `?season=${toUrlSeason(season)}` : ''
     Promise.all([
-      fetch(`${API_BASE_URL}/players/${id}`).then((res) => {
+      fetch(`${API_BASE_URL}/players/${id}${query}`).then((res) => {
         if (res.status === 404) { setNotFound(true); return null }
         if (!res.ok) throw new Error()
         return res.json() as Promise<PlayerProfile>
       }),
-      fetch(`${API_BASE_URL}/players/${id}/stats`).then((res) => {
+      fetch(`${API_BASE_URL}/players/${id}/stats${query}`).then((res) => {
         if (!res.ok) return null
         return res.json() as Promise<PlayerStatsRaw>
       }),
-      fetch(`${API_BASE_URL}/players/${id}/games`).then((res) => {
+      fetch(`${API_BASE_URL}/players/${id}/games${query}`).then((res) => {
         if (!res.ok) return null
         return res.json() as Promise<PlayerGameRow[]>
       }),
-      fetch(`${API_BASE_URL}/players/${id}/news`).then((res) => {
+      fetch(`${API_BASE_URL}/players/${id}/news${query}`).then((res) => {
         if (!res.ok) return null
         return res.json() as Promise<PlayerNewsItem[]>
       }),
@@ -75,7 +81,7 @@ export default function Player() {
   }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { fetchProfile() }, [id])
+  useEffect(() => { fetchProfile() }, [id, season])
 
   if (loading)
     return <div className="flex items-center justify-center py-24 text-muted-foreground">Loading…</div>
@@ -89,7 +95,7 @@ export default function Player() {
       {profile.teams.map((t) => (
         <span key={t.id} className="flex items-center gap-2">
           <span className="text-white/20">·</span>
-          <Link to={`/teams/${t.id}`} className="hover:text-white transition-colors">{t.label}</Link>
+          <SeasonLink to={`/teams/${t.id}`} className="hover:text-white transition-colors">{t.label}</SeasonLink>
         </span>
       ))}
     </>
@@ -110,12 +116,14 @@ export default function Player() {
           { label: profile.club.name, href: `/club/${profile.club.id}` },
           { label: `${profile.first_name} ${profile.last_name}` },
         ]}
-        seasonLabel={profile.season ? `Saison ${profile.season}` : undefined}
       />
 
       {statsData && <PlayerStatStrip stats={statsData} clubId={profile.club.id} />}
 
       <div className="max-w-5xl mx-auto px-8 py-8" style={{ minWidth: 660 }}>
+        {!stats || stats.games_played === 0 ? (
+          <EmptySeason />
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5 items-start">
           <div>
             {games && games.length > 0 && (
@@ -126,6 +134,7 @@ export default function Player() {
             {news && <PlayerNewsSidebar news={news} clubId={profile.club.id} />}
           </div>
         </div>
+        )}
       </div>
     </div>
   )
