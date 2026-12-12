@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { SeasonLink } from '@/components/common/SeasonLink'
 import type { PlayerStat } from './types'
 
 type StatKey =
@@ -88,14 +88,14 @@ export function PlayerTable({ players, clubId }: { players: PlayerStat[]; clubId
             >
               <td className="px-3 py-2 text-muted-foreground font-medium">{p.number}</td>
               <td className="px-3 py-2">
-                <Link to={`/club/${clubId}/player/${p.id}`} className="hover:underline">
+                <SeasonLink to={`/club/${clubId}/player/${p.id}`} className="hover:underline">
                   <span className={p.starter ? 'font-bold' : 'font-medium'}>
                     {p.last_name}
                   </span>{' '}
                   <span className={p.starter ? 'font-bold' : 'text-muted-foreground font-normal'}>
                     {p.first_name}
                   </span>
-                </Link>
+                </SeasonLink>
               </td>
               {STAT_COLUMNS.map(({ key }) => (
                 <td key={key} className="px-3 py-2 text-right tabular-nums">

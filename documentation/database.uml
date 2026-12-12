@@ -19,7 +19,7 @@ class Game {
 
 class Championship {
   name : String
-  season : String(9)?
+  season : String(9) {indexed}
   short_code : String(10)?
   category : TeamCategory?
   gender : Gender?

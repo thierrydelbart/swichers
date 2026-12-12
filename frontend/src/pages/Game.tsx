@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import type { GameData } from '@/components/game/types'
 import { TeamSection } from '@/components/game/TeamSection'
+import { SeasonLink } from '@/components/common/SeasonLink'
+import { useSeason } from '@/contexts/useSeason'
 import { API_BASE_URL } from '@/lib/config'
 
 function MetaItem({ label, value }: { label: string; value: string }) {
@@ -17,6 +19,7 @@ function MetaItem({ label, value }: { label: string; value: string }) {
 
 export default function Game() {
   const { id } = useParams<{ id: string }>()
+  const { season, setSeason } = useSeason()
   const [game, setGame] = useState<GameData | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
@@ -37,6 +40,12 @@ export default function Game() {
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false))
   }, [id])
+
+  // A game belongs to one season: align the selector on it
+  const gameSeason = game?.championship.season
+  useEffect(() => {
+    if (gameSeason && gameSeason !== season) setSeason(gameSeason, { replace: true })
+  }, [gameSeason, season, setSeason])
 
   if (loading)
     return (
@@ -59,7 +68,7 @@ export default function Game() {
     <div className="max-w-5xl mx-auto px-8 py-12" style={{ minWidth: 660 }}>
       {/* Breadcrumb */}
       <nav className="text-sm text-muted-foreground mb-6">
-        <Link to="/" className="text-primary hover:underline">Accueil</Link>
+        <SeasonLink to="/" className="text-primary hover:underline">Accueil</SeasonLink>
         {game.league && <>{' / '}<span>{game.league.code}</span></>}
         {' / '}
         <span>{game.championship.name}</span>
@@ -85,9 +94,9 @@ export default function Game() {
       <div className="bg-muted border border-border rounded-2xl p-8 mb-10">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-6 mb-7">
           <div className="text-2xl font-bold tracking-tight">
-            <Link to={`/teams/${game.home.team_id}`} className="hover:text-primary transition-colors">
-            {game.home.name}
-          </Link>
+            <SeasonLink to={`/teams/${game.home.team_id}`} className="hover:text-primary transition-colors">
+              {game.home.name}
+            </SeasonLink>
           </div>
           <div className="text-center">
             <div className="text-4xl font-bold tabular-nums tracking-tight leading-none">
@@ -100,9 +109,9 @@ export default function Game() {
             </div>
           </div>
           <div className="text-2xl font-bold tracking-tight text-right">
-            <Link to={`/teams/${game.away.team_id}`} className="hover:text-primary transition-colors">
+            <SeasonLink to={`/teams/${game.away.team_id}`} className="hover:text-primary transition-colors">
               {game.away.name}
-            </Link>
+            </SeasonLink>
           </div>
         </div>
 

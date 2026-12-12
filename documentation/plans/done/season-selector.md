@@ -16,7 +16,7 @@ Global season selector in the header. All public pages filtered by selected seas
 - Lists (club teams, ClubMenu, news): only entities with ≥1 game in season; W/L, averages, news computed on season games only
 - Admin: unfiltered (imports, games, players)
 - Links: `<SeasonLink>` + `useSeasonNavigate` propagate `?season=` on all internal links
-- Switching season: stay on page + refetch; exception Game page → Home
+- Switching season: stay on page + refetch; exception Game page → Home (`/games/:id` → `/`, `/club/:id/games/:id` → `/club/:id`)
 - Team page championships list → selected season only
 
 ## API
@@ -143,7 +143,7 @@ Selector visible and functional (URL updates), pages not filtered yet.
 - `frontend/src/components/player/PlayerStatStrip.tsx` ✅ (min/max `<a href>` → `SeasonLink`, no full reload)
 - `frontend/src/components/common/PageHero.tsx` ✅ (`seasonLabel` + pill removed; breadcrumbs → `SeasonLink`)
 
-## Step 5/5 — Game page alignment + cleanup
+## ✅ Step 5/5 — Game page alignment + cleanup
 
 ### Frontend
 - `Game.tsx`: after fetch, if URL season ≠ `game.season` → `setSeason(game.season)` (replace, no history entry)
@@ -155,9 +155,14 @@ Selector visible and functional (URL updates), pages not filtered yet.
 - `documentation/database.uml`: `Championship.season` non-nullable + indexed
 
 ### Files
-- `frontend/src/pages/Game.tsx`
-- `frontend/src/components/game/TeamSection.tsx`
-- `frontend/src/components/game/PlayerTable.tsx`
-- `frontend/src/contexts/SeasonContext.tsx`
-- `frontend/src/pages/About.tsx`
-- `documentation/database.uml`
+- `frontend/src/pages/Game.tsx` ✅ (effect aligns selector on `game.championship.season` with `replace`; breadcrumb + team links → `SeasonLink`)
+- `frontend/src/components/game/TeamSection.tsx` ✅ (`SeasonLink`)
+- `frontend/src/components/game/PlayerTable.tsx` ✅ (`SeasonLink`)
+- `frontend/src/components/common/SeasonSelector.tsx` ✅ (game page switch → club page or `/`; done here instead of `SeasonContext.tsx`)
+- `frontend/src/pages/About.tsx` ✅ ("Saisons" paragraph; breadcrumb → `SeasonLink`)
+- `documentation/database.uml` ✅ (`season : String(9) {indexed}`)
+
+### Verified (headless Chrome)
+- `/club/2/games/7?season=2026-27` (2025/26 game) → URL + selector rewritten to 2025/26; all 28 internal links carry it
+- `/games/7` (no param) → `?season=2025-26`
+- switch on `/club/2/games/7` → `/club/2?season=2026-27`; on `/games/7` → `/?season=2026-27`; on team page → stays

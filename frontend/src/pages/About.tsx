@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { SeasonLink } from '@/components/common/SeasonLink'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -13,7 +13,7 @@ export default function About() {
   return (
     <div className="max-w-2xl mx-auto px-8 py-12">
       <nav className="text-sm text-muted-foreground mb-8">
-        <Link to="/" className="text-primary hover:underline">Accueil</Link>
+        <SeasonLink to="/" className="text-primary hover:underline">Accueil</SeasonLink>
         {' / '}
         <span>En savoir plus</span>
       </nav>
@@ -70,6 +70,12 @@ export default function About() {
           accessible depuis le nom de chaque joueur dans une page équipe ou une feuille de match.
           On y trouve la bande de stats de la saison (moyennes, min et max par match) et l'historique
           complet des matchs joués avec les stats ligne par ligne.
+        </p>
+        <p>
+          <strong className="text-foreground font-semibold">Saisons</strong> — Le sélecteur en haut
+          de page choisit la saison affichée sur tout le site (la plus récente par défaut). Les
+          données de saisons différentes ne sont jamais mélangées ; une page match affiche toujours
+          la saison du match.
         </p>
       </Section>
 
