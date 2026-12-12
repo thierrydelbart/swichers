@@ -34,7 +34,7 @@ Global season selector in the header. All public pages filtered by selected seas
 
 ---
 
-## Step 1/5 — Season foundation + header selector
+## ✅ Step 1/5 — Season foundation + header selector
 
 Selector visible and functional (URL updates), pages not filtered yet.
 
@@ -60,19 +60,20 @@ Selector visible and functional (URL updates), pages not filtered yet.
 - Layout header links (`/`, `/about`) → `SeasonLink`
 
 ### Files
-- `backend/src/entities/championship/season.service.ts` (new)
-- `backend/src/entities/championship/season.service.spec.ts` (new)
-- `backend/src/entities/championship/season.controller.ts` (new)
-- `backend/src/entities/championship/championship.module.ts`
-- `backend/src/entities/championship/championship.entity.ts`
-- `backend/src/migrations/<timestamp>-ChampionshipSeasonIndex.ts` (new, via `npm run migration:generate`)
-- `frontend/src/contexts/SeasonContext.tsx` (new)
-- `frontend/src/contexts/useSeason.ts` (new)
-- `frontend/src/lib/season.ts` (new)
-- `frontend/src/components/common/SeasonSelector.tsx` (new)
-- `frontend/src/components/common/SeasonLink.tsx` (new)
-- `frontend/src/components/Layout.tsx`
-- `frontend/src/App.tsx`
+- `backend/src/entities/championship/season.service.ts` ✅ (new — `list`, `latest`, `resolve`; also checks YY = YYYY+1)
+- `backend/src/entities/championship/season.service.spec.ts` ✅ (new — 11 tests)
+- `backend/src/entities/championship/season.controller.ts` ✅ (new)
+- `backend/src/entities/championship/championship.module.ts` ✅ (controller + export `SeasonService`)
+- `backend/src/entities/championship/championship.entity.ts` ✅ (`@Index('IDX_championship_season')`)
+- `backend/src/migrations/1797076800000-ChampionshipSeasonIndex.ts` ✅ (new, hand-written — Docker down; explicit index name matches entity)
+- `backend/src/app.module.ts` ✅ (imports `ChampionshipModule` so `GET /seasons` is registered)
+- `frontend/src/lib/season.ts` ✅ (new — `toUrlSeason`, `fromUrlSeason`, `withSeason`)
+- `frontend/src/contexts/SeasonContext.tsx` ✅ (new — blocks render until `/seasons` loaded, like `ConfigProvider`)
+- `frontend/src/contexts/useSeason.ts` ✅ (new — `useSeason` + `useSeasonNavigate`)
+- `frontend/src/components/common/SeasonSelector.tsx` ✅ (new — native `<select>` ghost style: blue text + chevron, no border/ring, underline on hover+focus, options "Saison X", unknown URL season kept as option)
+- `frontend/src/components/common/SeasonLink.tsx` ✅ (new)
+- `frontend/src/components/Layout.tsx` ✅
+- `frontend/src/App.tsx` ✅
 
 ## Step 2/5 — Club / Home filtered
 

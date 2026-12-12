@@ -1,6 +1,8 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useDarkMode } from '@/hooks/useDarkMode'
 import { useAuth } from '@/contexts/useAuth'
+import { SeasonLink } from '@/components/common/SeasonLink'
+import { SeasonSelector } from '@/components/common/SeasonSelector'
 
 function DarkToggle({ dark, toggle }: { dark: boolean; toggle: () => void }) {
   return (
@@ -25,6 +27,8 @@ function DarkToggle({ dark, toggle }: { dark: boolean; toggle: () => void }) {
 export function Layout({ children }: { children: React.ReactNode }) {
   const { dark, toggle } = useDarkMode()
   const { token } = useAuth()
+  const { pathname } = useLocation()
+  const isAdmin = pathname.startsWith('/admin')
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -34,19 +38,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
           style={{ background: 'linear-gradient(90deg, #0055A4 0%, #EF4135 100%)' }}
         />
         <div className="flex items-center justify-between px-8 h-14">
-          <Link to="/" className="text-[17px] font-bold tracking-tight leading-none">
+          <SeasonLink to="/" className="text-[17px] font-bold tracking-tight leading-none">
             <span className="text-[#0055A4] dark:text-[#63a9f6]">Swi</span>
             <span style={{ color: '#EF4135' }}>chers</span>
-          </Link>
-          {token && (
-            <Link
-              to="/admin"
-              className="text-[13px] font-semibold text-white px-3.5 py-1.5 rounded"
-              style={{ background: '#0055A4' }}
-            >
-              Admin
-            </Link>
-          )}
+          </SeasonLink>
+          <div className="flex items-center gap-4">
+            {!isAdmin && <SeasonSelector />}
+            {token && (
+              <Link
+                to="/admin"
+                className="text-[13px] font-semibold text-white px-3.5 py-1.5 rounded"
+                style={{ background: '#0055A4' }}
+              >
+                Admin
+              </Link>
+            )}
+          </div>
         </div>
       </header>
 
@@ -57,9 +64,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <footer className="flex items-center justify-between px-8 h-13 border-t border-border text-xs">
         <DarkToggle dark={dark} toggle={toggle} />
         <div className="flex items-center gap-6">
-          <Link to="/about" className="text-muted-foreground hover:text-foreground transition-colors">
+          <SeasonLink to="/about" className="text-muted-foreground hover:text-foreground transition-colors">
             En savoir plus sur Swichers
-          </Link>
+          </SeasonLink>
           <a
             href="https://competitions.ffbb.com/"
             target="_blank"

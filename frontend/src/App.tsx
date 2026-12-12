@@ -8,12 +8,14 @@ import Team from '@/pages/Team'
 import About from '@/pages/About'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { ConfigProvider } from '@/contexts/ConfigContext'
+import { SeasonProvider } from '@/contexts/SeasonContext'
 import { Toaster } from 'sonner'
 
 export default function App() {
   return (
     <ConfigProvider>
     <AuthProvider>
+    <SeasonProvider>
       <Layout>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -25,6 +27,7 @@ export default function App() {
         </Routes>
       </Layout>
       <Toaster />
+    </SeasonProvider>
     </AuthProvider>
     </ConfigProvider>
   )

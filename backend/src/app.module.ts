@@ -13,6 +13,7 @@ import { TeamModule } from '@entities/team/team.module';
 import { LeagueModule } from '@entities/league/league.module';
 import { ClubModule } from '@entities/club/club.module';
 import { GameImportModule } from '@entities/game-import/game-import.module';
+import { ChampionshipModule } from '@entities/championship/championship.module';
 import { GameImport } from '@entities/game-import/game-import.entity';
 import { User } from '@entities/user/user.entity';
 import { League } from '@entities/league/league.entity';
@@ -62,6 +63,7 @@ const entities = [
     TeamModule,
     LeagueModule,
     GameImportModule,
+    ChampionshipModule,
     TypeOrmModule.forRootAsync({
       useFactory: (): TypeOrmModuleOptions => {
         const { isProd, connection } = buildDbConnection(process.env);

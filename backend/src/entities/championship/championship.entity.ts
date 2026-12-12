@@ -1,4 +1,10 @@
-import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  Index,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { Gender } from '@shared/gender.enum';
 import { TeamCategory } from '@shared/team-category.enum';
 import { League } from '../league/league.entity';
@@ -11,6 +17,7 @@ export class Championship {
   @Column({ type: 'varchar' })
   name!: string;
 
+  @Index('IDX_championship_season')
   @Column({ type: 'varchar', length: 9 })
   season!: string;
 
